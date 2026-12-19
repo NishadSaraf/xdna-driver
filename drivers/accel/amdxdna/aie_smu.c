@@ -75,14 +75,14 @@ int aie_smu_init(struct smu_device *smu)
 	int ret;
 
 	/*
-	 * Failing to set power off indicates an unrecoverable hardware or
-	 * firmware error.
+	 * The SMU refuses to power off an NPU whose firmware never reached
+	 * wait mode, e.g. after it hung and SUSPEND_FW could not be sent.
+	 * Power on still succeeds in that state and the PSP then reloads the
+	 * firmware, so only a power on failure is fatal.
 	 */
 	ret = aie_smu_exec(smu, AIE_SMU_POWER_OFF, 0, NULL);
-	if (ret) {
-		drm_err(smu->ddev, "Access power failed, ret %d", ret);
-		return ret;
-	}
+	if (ret)
+		drm_warn(smu->ddev, "Power off refused, ret %d, powering on anyway", ret);
 
 	ret = aie_smu_exec(smu, AIE_SMU_POWER_ON, 0, NULL);
 	if (ret) {
